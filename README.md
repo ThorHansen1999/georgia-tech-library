@@ -20,7 +20,8 @@ Desuden er der et lille **warehouse**, der ejer lagertallet, samt simpel **authe
 
 ```mermaid
 flowchart LR
-    client([Klient / webshop])
+    client([Browser])
+    GW[web: nginx<br/>frontend + API gateway<br/>:8080]
 
     subgraph Listing[ListingService]
         L[REST API<br/>login + opslag]
@@ -40,7 +41,8 @@ flowchart LR
 
     MQ{{RabbitMQ<br/>bookstore.events}}
 
-    client -- "POST /api/listings (synkront)" --> L
+    client --> GW
+    GW -- "POST /api/listings (synkront)" --> L
     L --> LDB
     LDB -. "outbox → BookListed /<br/>BookListingWithdrawn" .-> MQ
     MQ -. asynkront .-> W
@@ -48,7 +50,7 @@ flowchart LR
     WDB -. "outbox → StockChanged" .-> MQ
     MQ -. asynkront .-> S
     S --> R
-    client -- "GET /api/books/search" --> LB --> S
+    GW -- "GET /api/books/search" --> LB --> S
 ```
 
 | Service | Ansvar | Database | Port |
@@ -56,6 +58,7 @@ flowchart LR
 | **ListingService** | Login (udsteder JWT), opret og træk opslag tilbage | Postgres `listing-db` | 5001 |
 | **WarehouseService** | Ejer lagertallet pr. opslag og pr. ISBN, justering af lager | Postgres `warehouse-db` | 5002 |
 | **SearchService** (3 instanser) | Søgning i titler, viser antal nye/brugte på lager | Redis 8 (Query Engine) | 5003 (via nginx) |
+| **web** (nginx) | Frontend til demo + API gateway, der sender `/api/...` videre til den rigtige service | – | **8080** |
 | RabbitMQ | Service bus (topic-exchange `bookstore.events`) | – | 15672 (management UI) |
 
 **Database per service:** ingen service læser i en andens database. Al kommunikation mellem services sker asynkront via RabbitMQ. Kun klienten taler synkront (REST) med services.
@@ -88,7 +91,9 @@ Se, at alt er sundt (alle services skal stå som `healthy`):
 docker compose ps
 ```
 
-Prøv systemet med [docs/demo.http](docs/demo.http). Det er en trin-for-trin demo med login, opret bøger, søg, justér lager, træk tilbage og health. Filen kan køres direkte fra VS Code (REST Client), Rider eller Visual Studio.
+**Åbn http://localhost:8080** for at bruge systemet gennem websiden (se [Demo til eksamen](#demo-til-eksamen)).
+
+Vil du kalde API'et direkte, så brug [docs/demo.http](docs/demo.http). Det er en trin-for-trin demo med login, opret bøger, søg, justér lager, træk tilbage og health. Filen kan køres direkte fra VS Code (REST Client), Rider eller Visual Studio.
 
 RabbitMQ' management-UI ligger på http://localhost:15672 (bruger `gtl`, kodeord `gtl`). Her kan du se køer, beskeder og dead-letter-køer.
 
@@ -97,6 +102,22 @@ Stop systemet (tilføj `-v` for også at slette data):
 ```powershell
 docker compose down
 ```
+
+### Demo til eksamen
+
+Websiden på http://localhost:8080 ([frontend/](frontend)) er lavet til at vise systemet frem. Den er skrevet i ren HTML og JavaScript uden framework eller byggetrin, og den kalder kun det samme REST-API som alle andre klienter. Foran den står en nginx ([deploy/web.conf](deploy/web.conf)), der fungerer som **API gateway**: browseren kender kun én adresse, og `/api/listings` sendes til ListingService, `/api/stock` til WarehouseService og `/api/books` til Search-load-balanceren.
+
+Forslag til forløb (ca. 5 minutter):
+
+1. **Systemstatus.** Den grønne linje øverst viser health for de tre services. Hold musen over en service for at se dens checks (Postgres/Redis og RabbitMQ).
+2. **Søg** efter "intro algo". Vis svartiden (få ms) og `instans …`. Søg igen et par gange: instansen skifter, fordi nginx fordeler kaldene på de 3 Search-instanser.
+3. **Log ind som `alice`** (hurtigknap), gå til **Sælg bøger**, tryk **Udfyld eksempelbøger** og **Sæt til salg**. Tidslinjen viser:
+   - *Gemt*: det synkrone REST-kald (få ms).
+   - *Kan nu findes ved søgning*: tiden, før bøgerne er nået gennem outbox → RabbitMQ → Warehouse → RabbitMQ → Search. Det er **eventual consistency**, målt live.
+4. **Validering.** Skriv et ugyldigt ISBN (fx `123`) og antal `0`. Fejlene vises ved de rigtige felter, direkte fra API'ets ProblemDetails.
+5. **Træk tilbage.** Åbn **Mine opslag** og træk en bog tilbage. Slå *Auto-opdatér* til i søgningen og se antallet falde et øjeblik efter.
+6. **Roller.** Log ind som `librarian`, sæt nye bøger til salg og **justér lager** under *Mine opslag*. En student har ikke den knap, og API'et svarer `403`, hvis man prøver alligevel.
+7. **RabbitMQ.** Åbn http://localhost:15672 (gtl/gtl) → *Queues*. Vis køerne og deres dead-letter-køer.
 
 ### Kør i Rider
 
@@ -299,6 +320,8 @@ src/
   WarehouseService/   Lager (source of truth for antal)
   SearchService/      Søgning, Redis-læsemodel
 tests/Marketplace.Tests/
+frontend/             Webside til demo (HTML/CSS/JS)
+deploy/web.conf       nginx: serverer frontend + API gateway
 deploy/nginx.conf     Load balancer foran Search
 loadtest/search.js    k6-loadtest
 docs/demo.http        Demo-requests

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Georgia Tech Library – Marketplace</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#search">
+        <span class="brand-mark">GT</span>
+        <span class="brand-text">Library <strong>Marketplace</strong></span>
+      </a>
+      <nav class="tabs">
+        <a href="#search" data-view="search">Søg</a>
+        <a href="#sell" data-view="sell">Sælg bøger</a>
+        <a href="#mine" data-view="mine">Mine opslag</a>
+      </nav>
+      <div class="user" id="user-area"></div>
+    </div>
+  </header>
+
+  <section class="status-strip" aria-label="Systemstatus">
+    <div class="status-inner">
+      <span class="status-label">Systemstatus</span>
+      <div class="status-items" id="status-items"></div>
+      <a class="status-link" href="http://localhost:15672" target="_blank" rel="noopener">RabbitMQ ↗</a>
+    </div>
+  </section>
+
+  <main>
+    <!-- ============ Søg ============ -->
+    <section class="view" id="view-search">
+      <div class="hero">
+        <h1>Find dine studiebøger</h1>
+        <p>Nye bøger fra biblioteket og brugte bøger fra tidligere studerende. Søg på ord i titlen.</p>
+        <div class="search-box">
+          <input id="search-input" type="search" placeholder="Fx “intro algo” eller “clean code”" autocomplete="off" autofocus>
+        </div>
+        <div class="search-options">
+          <label class="toggle"><input type="checkbox" id="auto-refresh"> Auto-opdatér hvert 2. sekund</label>
+          <span class="search-meta" id="search-meta"></span>
+        </div>
+      </div>
+      <div class="results" id="search-results"></div>
+      <div class="pager" id="search-pager"></div>
+    </section>
+
+    <!-- ============ Sælg ============ -->
+    <section class="view" id="view-sell" hidden>
+      <div class="page-head">
+        <h1>Sæt bøger til salg</h1>
+        <p>Tilføj én eller flere bøger. Kaldet er synkront (REST). Warehouse og søgning får besked asynkront via RabbitMQ.</p>
+      </div>
+      <div class="card login-required" data-when="logged-out">
+        <p>Du skal være logget ind for at sælge bøger.</p>
+        <button class="btn primary" data-action="login">Log ind</button>
+      </div>
+      <form class="card" id="sell-form" data-when="logged-in" novalidate>
+        <div class="table-wrap">
+          <table class="sell-table">
+            <thead>
+              <tr><th>ISBN</th><th>Titel</th><th>Forfatter</th><th>Stand</th><th>Pris (kr)</th><th>Antal</th><th></th></tr>
+            </thead>
+            <tbody id="sell-rows"></tbody>
+          </table>
+        </div>
+        <div class="form-errors" id="sell-errors" hidden></div>
+        <div class="actions">
+          <button type="button" class="btn" id="add-row">+ Tilføj bog</button>
+          <button type="button" class="btn ghost" id="fill-examples">Udfyld eksempelbøger</button>
+          <span class="spacer"></span>
+          <button type="submit" class="btn primary" id="sell-submit">Sæt til salg</button>
+        </div>
+      </form>
+      <div class="card" id="sell-result" hidden></div>
+    </section>
+
+    <!-- ============ Mine opslag ============ -->
+    <section class="view" id="view-mine" hidden>
+      <div class="page-head">
+        <h1>Mine opslag</h1>
+        <p id="mine-intro">Dine bøger til salg. Trækker du et opslag tilbage, forsvinder bøgerne fra søgningen et øjeblik efter.</p>
+      </div>
+      <div class="card login-required" data-when="logged-out">
+        <p>Du skal være logget ind for at se dine opslag.</p>
+        <button class="btn primary" data-action="login">Log ind</button>
+      </div>
+      <div class="card" data-when="logged-in">
+        <div class="table-wrap">
+          <table class="list-table">
+            <thead>
+              <tr><th>Titel</th><th>ISBN</th><th>Stand</th><th>Pris</th><th>Antal</th><th>Oprettet</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody id="mine-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="mine-empty" hidden>Du har ingen opslag endnu. <a href="#sell">Sæt en bog til salg</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Login ============ -->
+  <dialog id="login-dialog">
+    <form method="dialog" id="login-form" class="login-form">
+      <h2>Log ind</h2>
+      <label>Brugernavn <input name="username" autocomplete="username" required></label>
+      <label>Kodeord <input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="form-error" id="login-error" hidden></p>
+      <div class="quick-users">
+        <span>Demo-brugere:</span>
+        <button type="button" class="chip" data-user="alice">alice <small>Student</small></button>
+        <button type="button" class="chip" data-user="bob">bob <small>Student</small></button>
+        <button type="button" class="chip" data-user="librarian">librarian <small>Librarian</small></button>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="login-cancel">Annullér</button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary">Log ind</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

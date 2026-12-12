@@ -119,6 +119,20 @@ services:
     depends_on:
       search: { condition: service_healthy }
 
+  # ---------- Frontend + API gateway ----------
+  # http://localhost:8080 - the web page used for demos
+  web:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./deploy/web.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      listing: { condition: service_healthy }
+      warehouse: { condition: service_healthy }
+      search-lb: { condition: service_started }
+
   # ---------- Load test (only runs on demand) ----------
   # docker compose --profile loadtest run --rm k6
   k6:
