@@ -1,0 +1,83 @@
+### Georgia Tech Library - demo requests
+### Open in VS Code (REST Client extension), Rider or Visual Studio and click "Send Request".
+### Start the system first: docker compose up -d --build
+
+@listing = http://localhost:5001
+@warehouse = http://localhost:5002
+@search = http://localhost:5003
+
+### 1. Log in as a student
+# @name studentLogin
+POST {{listing}}/api/auth/token
+Content-Type: application/json
+
+{ "username": "alice", "password": "Passw0rd!" }
+
+###
+@studentToken = {{studentLogin.response.body.accessToken}}
+
+### 2. Put two books up for sale (synchronous REST call, 201 Created)
+# @name addBooks
+POST {{listing}}/api/listings
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "books": [
+    { "isbn": "978-0-13-110362-7", "title": "The C Programming Language", "author": "Kernighan & Ritchie", "condition": "Used", "price": 150, "quantity": 1 },
+    { "isbn": "0-262-03384-4", "title": "Introduction to Algorithms", "author": "Cormen et al.", "condition": "Used", "price": 300, "quantity": 2 }
+  ]
+}
+
+###
+@listingId = {{addBooks.response.body.$[1].id}}
+
+### 3. Search (public). The books appear after a moment: eventual consistency.
+GET {{search}}/api/books/search?q=algo
+
+### 4. The warehouse's own view of the stock (source of truth)
+GET {{warehouse}}/api/stock/books/9780262033848
+
+### 5. Validation error example (bad ISBN, quantity 0) → 400 with details per field
+POST {{listing}}/api/listings
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "books": [ { "isbn": "123", "title": "Bad book", "author": "X", "condition": "Used", "price": 10, "quantity": 0 } ] }
+
+### 6. Log in as the librarian
+# @name librarianLogin
+POST {{listing}}/api/auth/token
+Content-Type: application/json
+
+{ "username": "librarian", "password": "Passw0rd!" }
+
+###
+@librarianToken = {{librarianLogin.response.body.accessToken}}
+
+### 7. Librarian adjusts stock for a listing (e.g. a new shipment)
+PUT {{warehouse}}/api/stock/{{listingId}}
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{ "quantity": 10 }
+
+### 8. A student may NOT adjust stock → 403 Forbidden
+PUT {{warehouse}}/api/stock/{{listingId}}
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "quantity": 99 }
+
+### 9. Withdraw the listing → disappears from search shortly after
+DELETE {{listing}}/api/listings/{{listingId}}
+Authorization: Bearer {{studentToken}}
+
+### 10. Health of each service
+GET {{listing}}/health
+
+###
+GET {{warehouse}}/health
+
+###
+GET {{search}}/health

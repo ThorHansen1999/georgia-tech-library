@@ -1,0 +1,134 @@
+name: gtl-marketplace
+
+# Settings shared by all .NET services
+x-service-env: &service-env
+  RabbitMq__Uri: amqp://gtl:gtl@rabbitmq:5672/
+  Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789}
+
+services:
+  # ---------- Infrastructure ----------
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: gtl
+      RABBITMQ_DEFAULT_PASS: gtl
+    ports:
+      - "15672:15672"   # management UI: http://localhost:15672 (gtl / gtl)
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  listing-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: listing
+      POSTGRES_USER: listing
+      POSTGRES_PASSWORD: listing
+    volumes:
+      - listing-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U listing -d listing"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  warehouse-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: warehouse
+      POSTGRES_USER: warehouse
+      POSTGRES_PASSWORD: warehouse
+    volumes:
+      - warehouse-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warehouse -d warehouse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8   # Redis 8 includes the Query Engine (search index)
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------- Services ----------
+  listing:
+    build:
+      context: .
+      dockerfile: src/ListingService/Dockerfile
+    environment:
+      <<: *service-env
+      RabbitMq__ClientName: listing-service
+      ConnectionStrings__ListingDb: Host=listing-db;Database=listing;Username=listing;Password=listing
+    ports:
+      - "5001:8080"
+    depends_on:
+      listing-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  warehouse:
+    build:
+      context: .
+      dockerfile: src/WarehouseService/Dockerfile
+    environment:
+      <<: *service-env
+      RabbitMq__ClientName: warehouse-service
+      ConnectionStrings__WarehouseDb: Host=warehouse-db;Database=warehouse;Username=warehouse;Password=warehouse
+    ports:
+      - "5002:8080"
+    depends_on:
+      warehouse-db: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  search:
+    build:
+      context: .
+      dockerfile: src/SearchService/Dockerfile
+    environment:
+      <<: *service-env
+      RabbitMq__ClientName: search-service
+      ConnectionStrings__Redis: redis:6379
+    deploy:
+      replicas: 3     # stateless → scale horizontally; reached through search-lb
+    depends_on:
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  search-lb:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "5003:80"
+    depends_on:
+      search: { condition: service_healthy }
+
+  # ---------- Load test (only runs on demand) ----------
+  # docker compose --profile loadtest run --rm k6
+  k6:
+    image: grafana/k6:1.8.3
+    profiles: ["loadtest"]
+    volumes:
+      - ./loadtest:/scripts:ro
+    environment:
+      LISTING_URL: http://listing:8080
+      SEARCH_URL: http://search-lb
+    command: ["run", "/scripts/search.js"]
+    depends_on:
+      search-lb: { condition: service_started }
+      listing: { condition: service_healthy }
+
+volumes:
+  rabbitmq-data:
+  listing-db-data:
+  warehouse-db-data:
+  redis-data:
