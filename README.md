@@ -100,11 +100,19 @@ docker compose down
 
 ### Kør i Rider
 
-Åbn `GeorgiaTechLibrary.slnx` i Rider. Der er to måder at køre på.
+Åbn `GeorgiaTechLibrary.slnx` i Rider. Der er tre måder at køre på.
 
-**A. Alt i Docker (sikrest).** Højreklik på `docker-compose.yml` → **Run**, eller kør `docker compose up -d --build` i Riders terminal. Du redigerer koden i Rider og genstarter med `--build` efter ændringer.
+**A. Alt i Docker, uden debugger.** Højreklik på `docker-compose.yml` → **Run**, eller kør `docker compose up -d --build` i Riders terminal. Du redigerer koden i Rider og genstarter med `--build` efter ændringer.
 
-**B. Services direkte fra Rider (med debugger og breakpoints).**
+**B. Debug i Docker, med breakpoints (anbefalet på Windows med Smart App Control).**
+
+1. Gå til **Run → Edit Configurations → + → Docker → Docker-compose**.
+2. Vælg `docker-compose.yml` som compose-fil og kald konfigurationen "Marketplace (Docker)".
+3. Vælg den og tryk **Debug** (Shift+F9).
+
+Rider bygger koden, lægger den ind i containerne og hænger debuggeren på, så breakpoints rammer inde i containeren. Det kaldes "fast mode", og derfor har Dockerfiles stadierne `base`/`build`/`publish`/`final`. Koden kører i Linux, så Windows' Smart App Control blander sig ikke.
+
+**C. Services direkte på Windows, med debugger.**
 
 1. Stop app-containerne, så port 5001–5003 er ledige, og start kun infrastrukturen:
 
@@ -116,11 +124,11 @@ docker compose down
    ```
 
 2. Lav en samlet run-konfiguration: **Run → Edit Configurations → + → Compound**. Kald den "Alle services" og tilføj `ListingService: http`, `WarehouseService: http` og `SearchService: http`.
-3. Vælg "Alle services" og tryk **Debug** (Shift+F9). Services starter på http://localhost:5001, 5002 og 5003, så [docs/demo.http](docs/demo.http) virker uændret.
+3. Vælg "Alle services" og tryk **Debug**. Services starter på http://localhost:5001, 5002 og 5003, så [docs/demo.http](docs/demo.http) virker uændret.
 
-Lokalt kører der kun én Search-instans og ingen nginx. Til sidst går du tilbage til alt-i-Docker med `docker compose up -d`.
+Til sidst går du tilbage til alt-i-Docker med `docker compose up -d`.
 
-> **Windows Smart App Control:** er den slået til, kan Windows blokere de nybyggede DLL-filer med fejlen *"An Application Control policy has blocked this file"*. Brug i så fald måde A. Smart App Control kan kun slås til igen ved at nulstille Windows, så slå den ikke fra uden at overveje det.
+> **Windows Smart App Control:** er den slået til, blokerer Windows de nybyggede DLL-filer ved måde C med fejlen *"An Application Control policy has blocked this file"*. Brug i så fald måde B. Unit tests i Rider virker uanset. Smart App Control kan kun slås til igen ved at nulstille Windows, så slå den ikke fra uden at overveje det.
 
 ### Demo-brugere
 
@@ -224,7 +232,7 @@ Resultatet er **at-least-once**-levering, så alle modtagere skal være idempote
   docker compose up -d --scale search=5
   ```
 
-  Genstart derefter `search-lb`.
+  Load balanceren finder selv de nye instanser (nginx slår navnet op hvert 5. sekund).
 - **Køen virker som buffer:** kommer der mange nye bøger på én gang, hober beskederne sig op i RabbitMQ i stedet for at vælte Warehouse og Search. De behandles i det tempo, der er kapacitet til.
 
 ### Health monitoring
@@ -317,6 +325,6 @@ dotnet ef migrations add <Navn> -p src/WarehouseService -o Data/Migrations
 | Genopbygning | Mister Redis sine data, opdateres en bog først ved næste ændring | Endpoint/job i Warehouse, der genudsender `StockChanged` for alle bøger (replay) |
 | Ordrer | Ikke bygget | Order service, der publicerer `OrderApproved`, så Warehouse trækker fra lageret. Modellen understøtter det allerede |
 | Outbox-oprydning | Sendte beskeder bliver liggende | Periodisk sletning af gamle, sendte beskeder |
-| Load balancer | nginx slår Search-instanserne op ved opstart | Kubernetes Service / service discovery og autoscaling på CPU eller kølængde |
+| Load balancer | nginx med DNS-opslag hvert 5. sekund | Kubernetes Service / service discovery og autoscaling på CPU eller kølængde |
 | Overvågning | `/health` pr. service | Prometheus + Grafana (metrics, kølængder), centraliseret logging og distributed tracing (OpenTelemetry) |
 | Tests | Unit tests | Integrationstests med Testcontainers (rigtig Postgres, RabbitMQ og Redis) |
