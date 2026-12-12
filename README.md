@@ -1,6 +1,11 @@
 # Georgia Tech Library – Marketplace
 
-Semesterprojekt i **Developing Large Systems**. En online markedsplads, hvor studerende kan købe og sælge nye og brugte studiebøger.
+Semesterprojekt i to fag:
+
+- **Udvikling af store systemer** (Developing Large Systems)
+- **Systemintegration**
+
+Casen er en online markedsplads, hvor studerende kan købe og sælge nye og brugte studiebøger.
 
 Dette repo implementerer to krav fra opgaven:
 
