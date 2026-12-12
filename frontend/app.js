@@ -249,7 +249,7 @@ function addRow(values = {}) {
   const cell = (cls, input) => el('td', { class: cls }, input);
 
   const row = el('tr', {},
-    cell('col-isbn', el('input', { name: 'isbn', value: v.isbn, placeholder: '978-…', class: 'mono' })),
+    cell('col-isbn', el('input', { name: 'isbn', value: v.isbn, placeholder: 'Fx 978-… eller 123', class: 'mono' })),
     cell('', el('input', { name: 'title', value: v.title, placeholder: 'Titel' })),
     cell('', el('input', { name: 'author', value: v.author, placeholder: 'Forfatter' })),
     cell('col-cond', el('select', { name: 'condition' },
@@ -319,7 +319,7 @@ function showErrors(problem) {
 
 function translate(field, message) {
   const texts = {
-    isbn: 'Ugyldigt ISBN (tjek kontrolcifferet).',
+    isbn: 'ISBN er påkrævet (max 50 tegn).',
     title: 'Titel er påkrævet (max 300 tegn).',
     author: 'Forfatter er påkrævet (max 200 tegn).',
     condition: 'Vælg Ny eller Brugt.',

@@ -30,3 +30,17 @@ public class IsbnTests
         Assert.False(Isbn.IsValid(input));
     }
 }
+
+public class IsbnKeyTests
+{
+    [Theory]
+    [InlineData("0-13-110362-8", "9780131103627")]  // real ISBN-10 → ISBN-13, so it groups with the same book
+    [InlineData("978-0-13-110362-7", "9780131103627")]
+    [InlineData("123", "123")]                      // anything else is used as typed
+    [InlineData("  DEMO-1  ", "DEMO-1")]            // ...but trimmed
+    [InlineData("9780131103620", "9780131103620")]  // invalid check digit → kept as typed
+    public void Key_is_normalised_isbn13_or_the_trimmed_text(string input, string expected)
+    {
+        Assert.Equal(expected, Isbn.ToKey(input));
+    }
+}

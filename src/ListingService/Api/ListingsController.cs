@@ -30,7 +30,7 @@ public sealed class ListingsController(ListingDbContext db, TimeProvider clock) 
         {
             Id = Guid.NewGuid(),
             SellerId = SellerId,
-            Isbn = Isbn.Normalize(book.Isbn),
+            Isbn = Isbn.ToKey(book.Isbn),
             Title = book.Title.Trim(),
             Author = book.Author.Trim(),
             Condition = book.Condition!.Value,

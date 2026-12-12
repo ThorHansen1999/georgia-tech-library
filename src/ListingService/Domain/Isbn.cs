@@ -1,8 +1,9 @@
 namespace ListingService.Domain;
 
 /// <summary>
-/// ISBN validation and normalisation. Every ISBN is stored as ISBN-13 without hyphens, so the same
-/// book entered as "0-13-110362-8" (ISBN-10) and "978-0131103627" (ISBN-13) is recognised as one book.
+/// ISBN handling. Any text is accepted as an ISBN (easier to demo), but a real ISBN is normalised to
+/// ISBN-13 without hyphens, so the same book entered as "0-13-110362-8" (ISBN-10) and "978-0131103627"
+/// (ISBN-13) is still recognised as one book.
 /// </summary>
 public static class Isbn
 {
@@ -32,8 +33,12 @@ public static class Isbn
 
     public static bool IsValid(string? input) => TryNormalize(input, out _);
 
-    public static string Normalize(string input) =>
-        TryNormalize(input, out var isbn13) ? isbn13 : throw new FormatException($"'{input}' is not a valid ISBN.");
+    /// <summary>
+    /// The key a book is stored under: a valid ISBN becomes ISBN-13 without hyphens,
+    /// anything else is used as typed (trimmed).
+    /// </summary>
+    public static string ToKey(string input) =>
+        TryNormalize(input, out var isbn13) ? isbn13 : input.Trim();
 
     // ISBN-10: sum of digit * weight (10..1) must be divisible by 11. 'X' means 10.
     private static bool IsValidIsbn10(string isbn10)

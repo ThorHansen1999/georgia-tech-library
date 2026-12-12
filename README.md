@@ -114,7 +114,7 @@ Forslag til forløb (ca. 5 minutter):
 3. **Log ind som `alice`** (hurtigknap), gå til **Sælg bøger**, tryk **Udfyld eksempelbøger** og **Sæt til salg**. Tidslinjen viser:
    - *Gemt*: det synkrone REST-kald (få ms).
    - *Kan nu findes ved søgning*: tiden, før bøgerne er nået gennem outbox → RabbitMQ → Warehouse → RabbitMQ → Search. Det er **eventual consistency**, målt live.
-4. **Validering.** Skriv et ugyldigt ISBN (fx `123`) og antal `0`. Fejlene vises ved de rigtige felter, direkte fra API'ets ProblemDetails.
+4. **Validering.** Lad titlen stå tom og sæt antal til `0`. Fejlene vises ved de rigtige felter, direkte fra API'ets ProblemDetails.
 5. **Træk tilbage.** Åbn **Mine opslag** og træk en bog tilbage. Slå *Auto-opdatér* til i søgningen og se antallet falde et øjeblik efter.
 6. **Roller.** Log ind som `librarian`, sæt nye bøger til salg og **justér lager** under *Mine opslag*. En student har ikke den knap, og API'et svarer `403`, hvis man prøver alligevel.
 7. **RabbitMQ.** Åbn http://localhost:15672 (gtl/gtl) → *Queues*. Vis køerne og deres dead-letter-køer.
@@ -163,7 +163,7 @@ GET http://localhost:5003/api/books/search?q=intro algo
 
 | Felt | Regel |
 |---|---|
-| ISBN | ISBN-10 eller ISBN-13 med korrekt kontrolciffer. Bindestreger er tilladt. Gemmes altid som ISBN-13, så samme bog genkendes uanset format |
+| ISBN | Påkrævet, max 50 tegn. Alt er tilladt (fx `123`), så det er nemt at demonstrere. Et rigtigt ISBN-10/13 gemmes dog som ISBN-13 uden bindestreger, så samme bog genkendes uanset format |
 | Titel | Påkrævet, max 300 tegn |
 | Forfatter | Påkrævet, max 200 tegn |
 | Stand | `New` eller `Used` |

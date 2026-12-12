@@ -12,7 +12,8 @@ public sealed class CreateListingsRequest
 
 public sealed class NewListing
 {
-    [Required, IsbnFormat]
+    /// <summary>Any text. A real ISBN-10/13 is normalised to ISBN-13, see <see cref="Domain.Isbn"/>.</summary>
+    [Required, StringLength(50, MinimumLength = 1)]
     public string Isbn { get; set; } = "";
 
     [Required, StringLength(300, MinimumLength = 1)]
@@ -49,10 +50,3 @@ public sealed record ListingResponse(
         new(l.Id, l.SellerId, l.Isbn, l.Title, l.Author, l.Condition, l.Price, l.Quantity, l.CreatedAt, l.WithdrawnAt);
 }
 
-[AttributeUsage(AttributeTargets.Property)]
-public sealed class IsbnFormatAttribute : ValidationAttribute
-{
-    public IsbnFormatAttribute() : base("'{0}' must be a valid ISBN-10 or ISBN-13 (hyphens are allowed).") { }
-
-    public override bool IsValid(object? value) => value is null || (value is string s && Domain.Isbn.IsValid(s));
-}

@@ -17,7 +17,7 @@ public sealed class WarehouseDbContext(DbContextOptions<WarehouseDbContext> opti
         {
             e.ToTable("books");
             e.HasKey(b => b.Isbn);
-            e.Property(b => b.Isbn).HasMaxLength(13);
+            e.Property(b => b.Isbn).HasMaxLength(50);
             e.Property(b => b.Title).HasMaxLength(300);
             e.Property(b => b.Author).HasMaxLength(200);
             e.Property(b => b.Version).IsConcurrencyToken();
@@ -28,7 +28,7 @@ public sealed class WarehouseDbContext(DbContextOptions<WarehouseDbContext> opti
             e.ToTable("stock_items");
             e.HasKey(s => s.ListingId);
             e.Property(s => s.ListingId).ValueGeneratedNever();
-            e.Property(s => s.Isbn).HasMaxLength(13);
+            e.Property(s => s.Isbn).HasMaxLength(50);
             e.Property(s => s.SellerId).HasMaxLength(100);
             e.Property(s => s.Condition).HasConversion<string>().HasMaxLength(10);
             e.HasIndex(s => s.Isbn);

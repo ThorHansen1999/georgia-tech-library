@@ -17,7 +17,7 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
             e.ToTable("listings");
             e.HasKey(l => l.Id);
             e.Property(l => l.SellerId).HasMaxLength(100);
-            e.Property(l => l.Isbn).HasMaxLength(13);
+            e.Property(l => l.Isbn).HasMaxLength(50);
             e.Property(l => l.Title).HasMaxLength(300);
             e.Property(l => l.Author).HasMaxLength(200);
             e.Property(l => l.Condition).HasConversion<string>().HasMaxLength(10);

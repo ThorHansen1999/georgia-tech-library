@@ -61,8 +61,8 @@ namespace WarehouseService.Data.Migrations
             modelBuilder.Entity("WarehouseService.Domain.Book", b =>
                 {
                     b.Property<string>("Isbn")
-                        .HasMaxLength(13)
-                        .HasColumnType("character varying(13)");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Author")
                         .IsRequired()
@@ -93,8 +93,8 @@ namespace WarehouseService.Data.Migrations
                         .HasColumnType("character varying(10)");
 
                     b.Property<string>("Isbn")
-                        .HasMaxLength(13)
-                        .HasColumnType("character varying(13)");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");

@@ -44,11 +44,32 @@ public class ListingValidationTests
         Assert.Contains(nameof(NewListing.Price), Errors(book));
     }
 
-    [Fact]
-    public void Isbn_checksum_is_validated()
+    [Theory]
+    [InlineData("123")]
+    [InlineData("9780131103620")]   // wrong check digit is fine too
+    [InlineData("DEMO-BOOK-1")]
+    public void Any_isbn_text_is_accepted(string isbn)
     {
         var book = ValidBook();
-        book.Isbn = "9780131103620";
+        book.Isbn = isbn;
+        Assert.Empty(Errors(book));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Isbn_is_required(string isbn)
+    {
+        var book = ValidBook();
+        book.Isbn = isbn;
+        Assert.Contains(nameof(NewListing.Isbn), Errors(book));
+    }
+
+    [Fact]
+    public void Isbn_can_be_at_most_50_characters()
+    {
+        var book = ValidBook();
+        book.Isbn = new string('1', 51);
         Assert.Contains(nameof(NewListing.Isbn), Errors(book));
     }
 

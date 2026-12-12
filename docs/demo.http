@@ -38,12 +38,12 @@ GET {{search}}/api/books/search?q=algo
 ### 4. The warehouse's own view of the stock (source of truth)
 GET {{warehouse}}/api/stock/books/9780262033848
 
-### 5. Validation error example (bad ISBN, quantity 0) → 400 with details per field
+### 5. Validation error example (missing title, quantity 0) → 400 with details per field
 POST {{listing}}/api/listings
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
-{ "books": [ { "isbn": "123", "title": "Bad book", "author": "X", "condition": "Used", "price": 10, "quantity": 0 } ] }
+{ "books": [ { "isbn": "123", "title": "", "author": "X", "condition": "Used", "price": 10, "quantity": 0 } ] }
 
 ### 6. Log in as the librarian
 # @name librarianLogin
