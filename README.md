@@ -98,6 +98,30 @@ Stop systemet (tilføj `-v` for også at slette data):
 docker compose down
 ```
 
+### Kør i Rider
+
+Åbn `GeorgiaTechLibrary.slnx` i Rider. Der er to måder at køre på.
+
+**A. Alt i Docker (sikrest).** Højreklik på `docker-compose.yml` → **Run**, eller kør `docker compose up -d --build` i Riders terminal. Du redigerer koden i Rider og genstarter med `--build` efter ændringer.
+
+**B. Services direkte fra Rider (med debugger og breakpoints).**
+
+1. Stop app-containerne, så port 5001–5003 er ledige, og start kun infrastrukturen:
+
+   ```powershell
+   docker compose stop listing warehouse search search-lb
+   ```
+   ```powershell
+   docker compose up -d rabbitmq listing-db warehouse-db redis
+   ```
+
+2. Lav en samlet run-konfiguration: **Run → Edit Configurations → + → Compound**. Kald den "Alle services" og tilføj `ListingService: http`, `WarehouseService: http` og `SearchService: http`.
+3. Vælg "Alle services" og tryk **Debug** (Shift+F9). Services starter på http://localhost:5001, 5002 og 5003, så [docs/demo.http](docs/demo.http) virker uændret.
+
+Lokalt kører der kun én Search-instans og ingen nginx. Til sidst går du tilbage til alt-i-Docker med `docker compose up -d`.
+
+> **Windows Smart App Control:** er den slået til, kan Windows blokere de nybyggede DLL-filer med fejlen *"An Application Control policy has blocked this file"*. Brug i så fald måde A. Smart App Control kan kun slås til igen ved at nulstille Windows, så slå den ikke fra uden at overveje det.
+
 ### Demo-brugere
 
 | Brugernavn | Kodeord | Rolle |

@@ -13,6 +13,7 @@ services:
       RABBITMQ_DEFAULT_USER: gtl
       RABBITMQ_DEFAULT_PASS: gtl
     ports:
+      - "5672:5672"     # AMQP - used when running the services from Rider/Visual Studio
       - "15672:15672"   # management UI: http://localhost:15672 (gtl / gtl)
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
@@ -28,6 +29,8 @@ services:
       POSTGRES_DB: listing
       POSTGRES_USER: listing
       POSTGRES_PASSWORD: listing
+    ports:
+      - "5432:5432"     # for running ListingService from Rider
     volumes:
       - listing-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -42,6 +45,8 @@ services:
       POSTGRES_DB: warehouse
       POSTGRES_USER: warehouse
       POSTGRES_PASSWORD: warehouse
+    ports:
+      - "5433:5432"     # for running WarehouseService from Rider
     volumes:
       - warehouse-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -52,6 +57,8 @@ services:
 
   redis:
     image: redis:8   # Redis 8 includes the Query Engine (search index)
+    ports:
+      - "6379:6379"     # for running SearchService from Rider
     volumes:
       - redis-data:/data
     healthcheck:
